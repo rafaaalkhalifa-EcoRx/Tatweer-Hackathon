@@ -4,6 +4,8 @@ A web platform for registering unused, expired and damaged medicines across the 
 
 **Live:** https://ecorx-aldhafra.vercel.app
 
+**Demo video:** https://ecorx-aldhafra.vercel.app/demo.mp4
+
 Built for Tatweer Hackathon, Edition 2, Environment Track.
 
 > Early-stage prototype. Not an operational medicine collection, take-back or redistribution service.
