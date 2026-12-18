@@ -26,7 +26,7 @@
   --color-accent-soft: #e3ece4;
 
   /* semantic pathway colours, toned into the palette */
-  --color-assess: #a8691a;
+  --color-assess: #8f5a14;
   --color-assess-soft: #f4ead9;
   --color-recover: #1d5c3f;
   --color-recover-soft: #e3ece4;
@@ -62,10 +62,16 @@ html[dir="rtl"] body {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
-input:focus-visible,
+input:not([type="checkbox"]):not([type="radio"]):focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   outline: none;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 .tnum {

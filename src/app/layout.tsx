@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { SessionProvider } from "@/components/session";
 import { Footer, Navbar } from "@/components/chrome";
 
 export const metadata: Metadata = {
@@ -24,17 +26,21 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Every page carries a per-request CSP nonce, so nothing is prerendered.
+  await connection();
   return (
     <html lang="en" dir="ltr" suppressHydrationWarning>
       <body className="min-h-dvh bg-page text-ink">
         <Providers>
+          <SessionProvider>
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[70] focus:rounded-lg focus:bg-card focus:px-4 focus:py-2">
             Skip to content
           </a>
           <Navbar />
           <main id="main">{children}</main>
           <Footer />
+          </SessionProvider>
         </Providers>
       </body>
     </html>

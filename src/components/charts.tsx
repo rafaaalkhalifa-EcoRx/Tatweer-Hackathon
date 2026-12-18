@@ -130,3 +130,123 @@ export function Ranked({ rows }: { rows: { label: string; value: number }[] }) {
     </ul>
   );
 }
+
+/** Validated categorical order (light surface): green, amber, blue. */
+export const SERIES = ["#2f8159", "#b87a24", "#4a7fc0"] as const;
+
+/** Several series over the same months, one y-axis, crosshair tooltip. */
+export function MultiLine({
+  months,
+  series,
+  locale,
+  label,
+}: {
+  months: string[];
+  series: { name: string; values: number[]; color: string }[];
+  locale: string;
+  label: string;
+}) {
+  const W = 760;
+  const H = 280;
+  const pad = { t: 14, r: 12, b: 28, l: 30 };
+  const peak = Math.max(4, ...series.flatMap((s) => s.values));
+  const max = Math.ceil(peak / 4) * 4;
+  const x = (i: number) => pad.l + (i / Math.max(1, months.length - 1)) * (W - pad.l - pad.r);
+  const y = (v: number) => pad.t + (1 - v / max) * (H - pad.t - pad.b);
+  const [hi, setHi] = useState<number | null>(null);
+  const fmt = (m: string) => new Date(m + "-01T00:00:00Z").toLocaleDateString(locale, { month: "short", year: "2-digit", timeZone: "UTC" });
+  return (
+    <div className="relative" dir="ltr">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="block w-full"
+        role="img"
+        aria-label={label}
+        onPointerMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          const px = ((e.clientX - r.left) / r.width) * W;
+          setHi(Math.max(0, Math.min(months.length - 1, Math.round(((px - pad.l) / (W - pad.l - pad.r)) * (months.length - 1)))));
+        }}
+        onPointerLeave={() => setHi(null)}
+      >
+        {[0, max / 2, max].map((tk) => (
+          <g key={tk}>
+            <line x1={pad.l} x2={W - pad.r} y1={y(tk)} y2={y(tk)} stroke="rgb(31 27 22 / 0.08)" />
+            <text x={pad.l - 10} y={y(tk) + 4} textAnchor="end" fontSize="11" fill="#756c60" fontFamily="var(--font-mono)">
+              {tk}
+            </text>
+          </g>
+        ))}
+        {[0, Math.floor((months.length - 1) / 2), months.length - 1].map((i) => (
+          <text key={i} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === months.length - 1 ? "end" : "middle"} fontSize="11" fill="#756c60" fontFamily="var(--font-mono)">
+            {fmt(months[i])}
+          </text>
+        ))}
+        {series.map((s, si) => (
+          <motion.polyline
+            key={s.name}
+            points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}
+            fill="none"
+            stroke={s.color}
+            strokeWidth="2"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            initial={{ pathLength: 0 }}
+            whileInView={{ pathLength: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 1.1, delay: si * 0.15, ease: [0.65, 0, 0.35, 1] }}
+          />
+        ))}
+        {hi !== null && (
+          <g>
+            <line x1={x(hi)} x2={x(hi)} y1={pad.t} y2={H - pad.b} stroke="rgb(31 27 22 / 0.16)" />
+            {series.map((s) => (
+              <circle key={s.name} cx={x(hi)} cy={y(s.values[hi])} r="4.5" fill={s.color} stroke="#fdfbf7" strokeWidth="2" />
+            ))}
+          </g>
+        )}
+      </svg>
+      {hi !== null && (
+        <div
+          className="pointer-events-none absolute top-2 z-10 min-w-36 -translate-x-1/2 rounded-lg border border-line-2 bg-card px-3 py-2 text-[12px] shadow-sm"
+          style={{ left: `${Math.min(85, Math.max(15, (x(hi) / W) * 100))}%` }}
+        >
+          <p className="font-mono text-ink-3">{fmt(months[hi])}</p>
+          {series.map((s) => (
+            <p key={s.name} className="mt-0.5 flex items-center justify-between gap-3 text-ink">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full" style={{ background: s.color }} aria-hidden />
+                {s.name}
+              </span>
+              <span className="tnum font-mono">{s.values[hi]}</span>
+            </p>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Stage counts as horizontal bars on one scale. */
+export function StageBars({ rows }: { rows: { label: string; value: number }[] }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <ul className="space-y-3">
+      {rows.map((r, i) => (
+        <li key={r.label} className="grid grid-cols-[minmax(0,11rem)_1fr_3.5rem] items-center gap-3 text-[14px]">
+          <span className="truncate text-ink-2">{r.label}</span>
+          <span className="h-5 rounded-[4px] bg-sunk">
+            <motion.span
+              className="block h-full origin-left rounded-[4px] bg-accent rtl:origin-right"
+              initial={{ scaleX: 0 }}
+              whileInView={{ scaleX: r.value / max }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7, delay: 0.06 * i, ease: [0.22, 1, 0.36, 1] }}
+            />
+          </span>
+          <span className="tnum text-end font-mono text-ink">{r.value}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -8,8 +8,7 @@ import { useT } from "./providers";
 import { Blister, DispensingLabel } from "./label";
 import { linkBtn } from "./ui";
 import { pathTone } from "./pathway";
-import { computeStats, type Stats } from "@/lib/rules";
-import { listRecords } from "@/lib/repo";
+import type { ImpactStats } from "@/lib/impact";
 import { PATHWAYS } from "@/lib/types";
 
 
@@ -41,7 +40,7 @@ export function Hero() {
         </h1>
         <p className="mt-6 max-w-[34rem] text-[19px] leading-[1.55] text-ink-2">{t.hero.lead}</p>
         <div className="mt-10 flex flex-wrap gap-3">
-          <Link href="/register" className={linkBtn.primary}>
+          <Link href="/donate" className={linkBtn.primary}>
             {t.hero.cta}
           </Link>
           <Link href="/track" className={linkBtn.secondary}>
@@ -321,17 +320,19 @@ export function Pathways() {
 
 export function LiveStats() {
   const { t, emirate } = useT();
-  const [s, setS] = useState<Stats | null>(null);
+  const [s, setS] = useState<ImpactStats | null>(null);
   useEffect(() => {
-    listRecords()
-      .then((r) => setS(computeStats(emirate === "all" ? r : r.filter((x) => x.emirate === emirate))))
+    const q = emirate === "all" ? "" : `?emirate=${emirate}`;
+    fetch(`/api/impact${q}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setS(d))
       .catch(() => {});
   }, [emirate]);
   const items: [string, number | undefined][] = [
-    [t.live.records, s?.total],
-    [t.live.units, s?.quantity],
-    [t.live.assess, s?.byPathway.assessment.records],
-    [t.live.disp, s?.byPathway.disposal.records],
+    [t.live.records, s?.totals.items],
+    [t.live.units, s?.totals.boxesAndPacks],
+    [t.live.assess, s?.awaitingAssessment],
+    [t.live.disp, s?.funnel.referred],
   ];
   return (
     <Section>
@@ -362,7 +363,7 @@ export function FinalCta() {
           <h2 className="text-[30px] font-medium leading-tight sm:text-[40px]">{t.final.title}</h2>
           <p className="mt-3 text-[17px] text-white/75">{t.final.lead}</p>
           <div className="mt-8">
-            <Link href="/register" className="inline-flex h-11 items-center rounded-[10px] bg-card px-5 text-[15px] text-ink transition-colors duration-150 hover:bg-raised">
+            <Link href="/donate" className="inline-flex h-11 items-center rounded-[10px] bg-card px-5 text-[15px] text-ink transition-colors duration-150 hover:bg-raised">
               {t.final.cta}
             </Link>
           </div>

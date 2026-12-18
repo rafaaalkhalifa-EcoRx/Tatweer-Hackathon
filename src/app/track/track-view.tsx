@@ -1,129 +1,100 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
-import { useEffect, useState } from "react";
-import { useT } from "@/components/providers";
-import { Btn, inputCls, Page, PageHead } from "@/components/ui";
-import { DispensingLabel } from "@/components/label";
-import { PathBadge, pathTone } from "@/components/pathway";
-import { getRecord } from "@/lib/repo";
-import { placeLabel } from "@/components/emirate";
-import { daysUntil } from "@/lib/rules";
-import type { MedicineRecord, Pathway, RecordEvent } from "@/lib/types";
+import { useState } from "react";
+import { FormAlert, TextInput } from "@/components/form";
+import { useS, useT } from "@/components/providers";
+import { StatusChip, useDate } from "@/components/status-chip";
+import { Btn, Page, PageHead, linkBtn } from "@/components/ui";
+import type { Status } from "@/lib/domain";
+import { ELIGIBLE_MEANING, STATUS_LABEL } from "@/lib/strings/status";
 
-function SearchBox({ initial = "" }: { initial?: string }) {
-  const { t } = useT();
+const S = {
+  en: {
+    title: "Track an item",
+    lead: "Enter the reference printed on your confirmation, for example ERX-AUH-7K2M9Q.",
+    label: "Reference number",
+    submit: "Find",
+    invalid: "References look like ERX-AUH-7K2M9Q.",
+    notFound: "We couldn't show an item with this reference. Items registered with an account are visible only to their owner. Sign in to see yours.",
+    signin: "Sign in",
+    status: "Status",
+    submitted: "Submitted",
+    updated: "Last update",
+    publicNote: "This record was made before accounts existed, so its status is public. No personal data was ever collected for it.",
+    another: "Track another item",
+  },
+  ar: {
+    title: "تتبّع غرضاً",
+    lead: "اكتب الرقم المرجعي الموجود في تأكيد الإرسال، مثلاً ERX-AUH-7K2M9Q.",
+    label: "الرقم المرجعي",
+    submit: "بحث",
+    invalid: "يبدو الرقم المرجعي هكذا: ERX-AUH-7K2M9Q.",
+    notFound: "لا يمكن عرض غرض بهذا الرقم. الأغراض المسجّلة بحساب تظهر لصاحبها فقط. سجّل الدخول لعرض أغراضك.",
+    signin: "تسجيل الدخول",
+    status: "الحالة",
+    submitted: "تاريخ الإرسال",
+    updated: "آخر تحديث",
+    publicNote: "سُجّل هذا الغرض قبل إطلاق الحسابات، لذلك حالته عامة. لم تُجمع له أي بيانات شخصية.",
+    another: "تتبّع غرضاً آخر",
+  },
+};
+
+const REF = /^ERX-[A-Z]{3}-[A-Z0-9]{6}$/;
+
+export function TrackSearch({ initial = "", notFound = false }: { initial?: string; notFound?: boolean }) {
+  const s = useS(S);
   const router = useRouter();
   const [v, setV] = useState(initial);
-  return (
-    <form
-      role="search"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const id = v.trim().toUpperCase();
-        if (id) router.push(`/track/${encodeURIComponent(id)}`);
-      }}
-      className="flex w-full max-w-md gap-2"
-    >
-      <label htmlFor="rid" className="sr-only">
-        {t.track.title}
-      </label>
-      <input id="rid" dir="ltr" value={v} onChange={(e) => setV(e.target.value)} placeholder={t.track.ph} className={`${inputCls} font-mono uppercase`} />
-      <Btn type="submit">{t.track.go}</Btn>
-    </form>
-  );
-}
-
-export function TrackSearch() {
-  const { t } = useT();
+  const [err, setErr] = useState<string | null>(null);
   return (
     <Page>
-      <PageHead title={t.track.title} lead={t.track.lead} />
-      <div className="mt-8">
-        <SearchBox />
-      </div>
+      <PageHead title={s.title} lead={s.lead} />
+      <form
+        className="mt-8 flex max-w-xl flex-wrap items-end gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const ref = v.trim().toUpperCase();
+          if (!REF.test(ref)) return setErr(s.invalid);
+          router.push(`/track/${ref}`);
+        }}
+      >
+        <div className="min-w-0 flex-1">
+          <TextInput label={s.label} value={v} onChange={(e) => { setV(e.target.value); setErr(null); }} error={err} dir="ltr" autoCapitalize="characters" spellCheck={false} maxLength={20} />
+        </div>
+        <Btn type="submit" className={err ? "mb-7" : ""}>{s.submit}</Btn>
+      </form>
+      {notFound && (
+        <div className="mt-6 max-w-xl space-y-4">
+          <FormAlert tone="info">{s.notFound}</FormAlert>
+          <Link href={`/signin?next=/track/${encodeURIComponent(initial)}`} className={linkBtn.secondary}>
+            {s.signin}
+          </Link>
+        </div>
+      )}
     </Page>
   );
 }
 
-export function TrackRecord({ id }: { id: string }) {
-  const { t } = useT();
-  const [state, setState] = useState<{ record: MedicineRecord; events: RecordEvent[] } | null | "loading">("loading");
-
-  useEffect(() => {
-    let on = true;
-    getRecord(id)
-      .then((r) => on && setState(r))
-      .catch(() => on && setState(null));
-    return () => {
-      on = false;
-    };
-  }, [id]);
-
-  const dt = (s: string) => new Date(s).toLocaleString(t.locale, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-
+export function PublicRecord({ id, name, status, createdAt, updatedAt }: { id: string; name: string; status: Status; createdAt: string; updatedAt: string }) {
+  const s = useS(S);
+  const { lang } = useT();
+  const fmt = useDate();
   return (
     <Page>
-      <PageHead title={t.track.title}>
-        <SearchBox initial={id} />
-      </PageHead>
-      {state === "loading" ? (
-        <div className="mt-12 h-80 rounded-xl bg-raised" aria-busy="true" />
-      ) : state === null ? (
-        <p className="mt-12 text-[17px] text-ink-2">{t.track.notFound}</p>
-      ) : (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
-          <div>
-            <DispensingLabel
-              print={0.1}
-              qrUrl={typeof window !== "undefined" ? window.location.href : undefined}
-              d={{
-                id: state.record.id,
-                name: state.record.name,
-                category: t.opts.category[state.record.category],
-                form: t.opts.form[state.record.form],
-                qty: String(state.record.quantity),
-                expiry: state.record.expiry,
-                expiryTone: daysUntil(state.record.expiry) <= 0 ? "past" : daysUntil(state.record.expiry) < 90 ? "soon" : "ok",
-                condition: `${t.opts.condition[state.record.condition]}, ${t.opts.packaging[state.record.packaging].toLowerCase()}`,
-                area: placeLabel(t, state.record.emirate, state.record.area),
-                pathway: state.record.pathway,
-              }}
-            />
-            {state.record.sample && <p className="mt-3 text-sm text-ink-3">{t.track.sample}</p>}
-          </div>
-          <div>
-            <h2 className="text-[19px] font-medium text-ink">{t.track.timeline}</h2>
-            <ol className="mt-6">
-              {state.events.map((e, i) => {
-                const to = (e.to ?? "assessment") as Pathway;
-                const last = i === state.events.length - 1;
-                return (
-                  <motion.li
-                    key={e.id}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45, delay: 0.25 + i * 0.18, ease: [0.22, 1, 0.36, 1] }}
-                    className="relative grid grid-cols-[20px_1fr] gap-4 pb-8 last:pb-0"
-                  >
-                    {!last && <span className="absolute start-[9px] top-5 h-full w-px bg-line-2" aria-hidden />}
-                    <span className="relative mt-1 h-[11px] w-[11px] translate-x-[4px] rounded-full ring-4 ring-page rtl:-translate-x-[4px]" style={{ background: pathTone[to].hex }} aria-hidden />
-                    <div>
-                      <p className="text-[15px] text-ink">{e.action === "registered" ? t.track.registered : e.action === "pathway_changed" ? t.track.changed : t.track.noted}</p>
-                      <p className="tnum text-sm text-ink-3">{dt(e.at)}</p>
-                      <div className="mt-2">
-                        <PathBadge p={to} short={false} />
-                      </div>
-                      {e.note && <p className="mt-2 text-[15px] text-ink-2">{e.note}</p>}
-                    </div>
-                  </motion.li>
-                );
-              })}
-            </ol>
-            <p className="mt-10 border-t border-line pt-4 text-sm text-ink-3">{t.paths.note}</p>
-          </div>
-        </motion.div>
-      )}
+      <p className="font-mono text-[14px] text-ink-3" dir="ltr">{id}</p>
+      <h1 className="mt-1 text-[30px] font-medium text-ink" dir="auto">{name}</h1>
+      <dl className="mt-8 max-w-xl divide-y divide-line rounded-2xl border border-line bg-card">
+        <div className="flex items-center justify-between gap-4 px-5 py-4">
+          <dt className="text-ink-3">{s.status}</dt>
+          <dd className="flex flex-col items-end gap-1 text-end"><StatusChip status={status} /><span className="text-[14px] text-ink-2">{STATUS_LABEL[lang][status]}</span></dd>
+        </div>
+        <div className="flex justify-between gap-4 px-5 py-4"><dt className="text-ink-3">{s.submitted}</dt><dd className="text-ink">{fmt(createdAt)}</dd></div>
+        <div className="flex justify-between gap-4 px-5 py-4"><dt className="text-ink-3">{s.updated}</dt><dd className="text-ink">{fmt(updatedAt)}</dd></div>
+      </dl>
+      {(status === "eligible_referral" || status === "referred") && <p className="mt-4 max-w-xl text-[14px] leading-relaxed text-ink-2">{ELIGIBLE_MEANING[lang]}</p>}
+      <p className="mt-4 max-w-xl text-[14px] leading-relaxed text-ink-3">{s.publicNote}</p>
+      <Link href="/track" className={`${linkBtn.secondary} mt-8`}>{s.another}</Link>
     </Page>
   );
 }

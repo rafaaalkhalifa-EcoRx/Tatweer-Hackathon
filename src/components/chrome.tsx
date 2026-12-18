@@ -3,15 +3,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { useT } from "./providers";
+import { useS, useT } from "./providers";
+import { useSession } from "./session";
+import { NotificationBell } from "./bell";
+import { NOTICE } from "@/lib/strings/notice";
+
+const acct = { en: { signin: "Sign in", account: "My account" }, ar: { signin: "تسجيل الدخول", account: "حسابي" } };
 import { Logo } from "./logo";
 import { IMenu, IX } from "./icons";
 import { EmiratePicker } from "./emirate";
 
 const links = [
   { href: "/", key: "home" },
-  { href: "/register", key: "register" },
-  { href: "/admin", key: "admin" },
+  { href: "/donate", key: "register" },
   { href: "/impact", key: "impact" },
   { href: "/track", key: "track" },
 ] as const;
@@ -20,12 +24,19 @@ export function Navbar() {
   const { t, toggle, lang } = useT();
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const { user } = useSession();
+  const reviewer = user?.role === "admin" || user?.role === "reviewer_demo";
+  const navLinks = reviewer
+    ? [...links.slice(0, 2), { href: "/admin", key: "admin" } as const, ...links.slice(2)]
+    : user?.role === "partner"
+      ? [...links.slice(0, 2), { href: "/partner", key: "partner" } as const, ...links.slice(2)]
+      : links;
   const active = (h: string) => (h === "/" ? path === "/" : path.startsWith(h));
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setOpen(false), [path]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-page/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 border-b print:hidden border-line bg-page/95 backdrop-blur-sm">
       <nav className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-6 px-6">
         <div className="flex items-center gap-1">
           <Link href="/" className="rounded-md" aria-label="EcoRx">
@@ -37,7 +48,7 @@ export function Navbar() {
           </span>
         </div>
         <ul className="hidden items-center gap-1 whitespace-nowrap lg:flex">
-          {links.map((l) => (
+          {navLinks.map((l) => (
             <li key={l.href}>
               <Link
                 href={l.href}
@@ -52,6 +63,8 @@ export function Navbar() {
           ))}
         </ul>
         <div className="flex items-center gap-2">
+          <NotificationBell />
+          <AccountLink />
           <button
             onClick={toggle}
             lang={lang === "en" ? "ar" : "en"}
@@ -61,7 +74,7 @@ export function Navbar() {
             {t.lang}
           </button>
           <Link
-            href="/register"
+            href="/donate"
             className="hidden h-9 items-center whitespace-nowrap rounded-lg bg-ink px-4 text-[15px] text-card transition-colors duration-150 hover:bg-accent-ink xl:inline-flex"
           >
             {t.nav.cta}
@@ -88,7 +101,8 @@ export function Navbar() {
             <li className="mb-2 sm:hidden">
               <EmiratePicker />
             </li>
-            {links.map((l) => (
+            <MobileAccount />
+            {navLinks.map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
@@ -105,10 +119,39 @@ export function Navbar() {
   );
 }
 
+function MobileAccount() {
+  const a = useS(acct);
+  const { user } = useSession();
+  return (
+    <li className="sm:hidden">
+      <Link href={user ? "/account" : "/signin"} className="flex h-11 items-center rounded-lg px-3 text-base text-ink-2">
+        {user ? a.account : a.signin}
+      </Link>
+    </li>
+  );
+}
+
+function AccountLink() {
+  const a = useS(acct);
+  const { user, loading } = useSession();
+  const path = usePathname();
+  if (loading) return <span className="hidden h-9 w-20 sm:block" aria-hidden />;
+  const href = user ? "/account" : "/signin";
+  return (
+    <Link
+      href={href}
+      aria-current={path.startsWith(href) ? "page" : undefined}
+      className="hidden h-9 items-center whitespace-nowrap rounded-lg px-3 text-[15px] text-ink-2 transition-colors duration-150 hover:bg-raised hover:text-ink sm:inline-flex"
+    >
+      {user ? a.account : a.signin}
+    </Link>
+  );
+}
+
 export function Footer() {
   const { t } = useT();
   return (
-    <footer className="mt-32 border-t border-line">
+    <footer className="mt-32 border-t border-line print:hidden">
       <div className="mx-auto grid max-w-[1200px] gap-10 px-6 py-12 md:grid-cols-[1fr_1.4fr]">
         <div>
           <Logo />
@@ -118,9 +161,12 @@ export function Footer() {
           <a href="mailto:ecorx23@gmail.com" className="mt-1 inline-block text-sm text-ink-2 underline decoration-line-2 underline-offset-4 hover:text-ink">
             ecorx23@gmail.com
           </a>
+          <Link href="/partner" className="mt-1 block text-sm text-ink-2 underline decoration-line-2 underline-offset-4 hover:text-ink">
+            {t.nav.partner}
+          </Link>
         </div>
         <div className="space-y-6 text-sm">
-          <p className="max-w-xl leading-relaxed text-ink-2">{t.footer.disclaimer}</p>
+          <FooterNotice />
           <div>
             <p className="text-ink">{t.footer.sources}</p>
             <p className="mt-1 max-w-xl leading-relaxed text-ink-3">{t.footer.sourceList}</p>
@@ -128,5 +174,20 @@ export function Footer() {
         </div>
       </div>
     </footer>
+  );
+}
+
+function FooterNotice() {
+  const n = useS(NOTICE);
+  return (
+    <div className="max-w-xl">
+      <p className="text-ink">{n.title}</p>
+      <div className="mt-1 space-y-2 leading-relaxed text-ink-3">
+        {n.paragraphs.map((p) => (
+          <p key={p}>{p}</p>
+        ))}
+        <p>{n.contact}</p>
+      </div>
+    </div>
   );
 }

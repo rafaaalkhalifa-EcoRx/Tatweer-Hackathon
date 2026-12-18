@@ -61,3 +61,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     </Ctx.Provider>
   );
 }
+
+/** Picks the current language from a { en, ar } strings module. */
+export function useS<T>(s: { en: T; ar: T }): T {
+  return s[useContext(Ctx).lang];
+}

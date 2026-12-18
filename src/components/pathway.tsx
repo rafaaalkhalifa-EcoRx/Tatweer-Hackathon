@@ -3,7 +3,7 @@ import type { Pathway } from "@/lib/types";
 import { useT } from "./providers";
 
 export const pathTone: Record<Pathway, { hex: string; badge: string; dot: string }> = {
-  assessment: { hex: "#a8691a", badge: "bg-assess-soft text-assess", dot: "bg-assess" },
+  assessment: { hex: "#8f5a14", badge: "bg-assess-soft text-assess", dot: "bg-assess" },
   recovery: { hex: "#1d5c3f", badge: "bg-recover-soft text-recover", dot: "bg-recover" },
   disposal: { hex: "#a8433a", badge: "bg-dispose-soft text-dispose", dot: "bg-dispose" },
 };

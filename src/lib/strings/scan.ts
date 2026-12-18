@@ -1,0 +1,53 @@
+const en = {
+  packButton: "Scan pack code",
+  packHint: "Point the camera at the small square code on the pack. We fill in the expiry date and batch number from it.",
+  labelButton: "Scan a label",
+  labelHint: "Point the camera at the QR code on the EcoRx label.",
+  title: { pack: "Scan the pack code", label: "Scan an EcoRx label" },
+  starting: "Starting the camera…",
+  looking: "Looking for a code…",
+  noCamera: "The camera is not available. You can type the code instead.",
+  denied: "Camera access was not allowed. You can type the code instead, or allow the camera in your browser settings.",
+  typeLabel: { pack: "Or type the text printed under the code", label: "Or type the reference" },
+  typePlaceholder: { pack: "(01)06291100145010(17)280531(10)AB12C", label: "ERX-AUH-7KQ2MP" },
+  use: "Use this code",
+  close: "Close",
+  unreadable: { pack: "This does not look like a medicine pack code. Check it and try again.", label: "This is not an EcoRx label." },
+  filled: "Filled from the pack code: {fields}. Please check them.",
+  fields: { expiry: "expiry date", batch: "batch number" },
+  nothing: "The code was read, but it has no expiry date or batch number.",
+  readOnly: "Pack code read. It has no expiry date or batch number to fill in.",
+  known: "This pack was registered before as {name}, so we filled in the name. Check it.",
+  lead: {
+    medicine: "Fastest way: scan the square code on the pack to fill in the expiry date and batch number.",
+    consumable: "If the pack has a square or bar code, scan it to fill in the expiry date.",
+  },
+};
+
+const ar: typeof en = {
+  packButton: "امسح رمز العلبة",
+  packHint: "وجّه الكاميرا إلى الرمز المربع الصغير على العلبة، وسنعبّئ منه تاريخ الانتهاء ورقم التشغيلة.",
+  labelButton: "امسح ملصقاً",
+  labelHint: "وجّه الكاميرا إلى رمز QR على ملصق EcoRx.",
+  title: { pack: "امسح رمز العلبة", label: "امسح ملصق EcoRx" },
+  starting: "جارٍ تشغيل الكاميرا…",
+  looking: "جارٍ البحث عن رمز…",
+  noCamera: "الكاميرا غير متاحة. يمكنك كتابة الرمز بدلاً من ذلك.",
+  denied: "لم يُسمح بالوصول إلى الكاميرا. يمكنك كتابة الرمز، أو السماح بالكاميرا من إعدادات المتصفح.",
+  typeLabel: { pack: "أو اكتب النص المطبوع تحت الرمز", label: "أو اكتب رقم المرجع" },
+  typePlaceholder: { pack: "(01)06291100145010(17)280531(10)AB12C", label: "ERX-AUH-7KQ2MP" },
+  use: "استخدم هذا الرمز",
+  close: "إغلاق",
+  unreadable: { pack: "لا يبدو هذا رمز علبة دواء. تحقّق منه وحاول مجدداً.", label: "هذا ليس ملصق EcoRx." },
+  filled: "عُبّئ من رمز العلبة: {fields}. يرجى التحقق منها.",
+  fields: { expiry: "تاريخ الانتهاء", batch: "رقم التشغيلة" },
+  nothing: "قُرئ الرمز، لكنه لا يحتوي على تاريخ انتهاء أو رقم تشغيلة.",
+  readOnly: "قُرئ رمز العلبة، لكن لا يوجد فيه تاريخ انتهاء أو رقم تشغيلة لتعبئته.",
+  known: "سُجّلت هذه العلبة من قبل باسم {name}، فعبّأنا الاسم. يرجى التحقق منه.",
+  lead: {
+    medicine: "أسرع طريقة: امسح الرمز المربع على العلبة لتعبئة تاريخ الانتهاء ورقم التشغيلة.",
+    consumable: "إذا كان على العبوة رمز مربع أو باركود، امسحه لتعبئة تاريخ الانتهاء.",
+  },
+};
+
+export const scanStrings = { en, ar };
